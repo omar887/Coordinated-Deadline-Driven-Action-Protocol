@@ -10,4 +10,4 @@ def execute_receiving():
         fields = struct.unpack(header, msg[:header_size])
         event = fields[2]
         exec_time = fields[4]
-        threading.Thread(target=executeEvent, args = (event,exec_time))
+        threading.Thread(target=executeEvent, args = (event,exec_time)).start()
