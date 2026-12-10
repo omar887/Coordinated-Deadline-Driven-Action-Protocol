@@ -6,7 +6,7 @@ import heapq
 server_ip = "127.0.0.1"
 server_port = 5677
 
-header = "!BBHIQQQ"
+header = "!BHBIQQQ"
 header_size = struct.calcsize(header)
 
 VERSION = 1

@@ -7,8 +7,8 @@ import time
 def execute_receiving():
     while(True):
         if(executor_queue):
-            msg,t4 = executor_queue.pop()
+            msg = executor_queue.pop()
             fields = struct.unpack(header, msg[:header_size])
             event = fields[2]
-
-            threading.Thread(target=executeEvent, args = (event,offset))
+            exec_time = fields[4]
+            threading.Thread(target=executeEvent, args = (event,exec_time))
