@@ -9,4 +9,6 @@ def execute_receiving():
         if(executor_queue):
             msg,t4 = executor_queue.pop()
             fields = struct.unpack(header, msg[:header_size])
+            event = fields[2]
+
             threading.Thread(target=executeEvent, args = (event,offset))
