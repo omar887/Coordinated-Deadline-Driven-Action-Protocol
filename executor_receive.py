@@ -1,5 +1,5 @@
 import threading
-from main_client import executor_queue,header,header_size
+from shared import executor_queue, header, header_size
 from executor import executeEvent
 import struct
 import time

@@ -1,6 +1,6 @@
 import time
 import struct
-from main_client import clientSocket , addr
+from shared import clientSocket, addr
 
 counter = 0
 def create_message():
