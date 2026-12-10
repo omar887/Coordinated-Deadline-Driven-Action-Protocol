@@ -11,7 +11,7 @@ def create_message():
     start = time.time()
     pass    
 
-    while True:  
-        message = create_message()
-        clientSocket.sendto(message, addr)
+while True:  
+    message = create_message()
+    clientSocket.sendto(message, addr)
 
