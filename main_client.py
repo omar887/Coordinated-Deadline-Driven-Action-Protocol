@@ -28,7 +28,7 @@ while True:
         version, msgtype, commandtype, seqNum, t1, t2, t3 = struct.unpack(header, message)
         current_time = time.time()
 
-        if(msgtype != 2):
+        if(msgtype != 2 and offset != None):
             executor_queue.put(message)
         else:
             offset = ((t2-t1)-(t3 - current_time))/2
