@@ -34,6 +34,6 @@ while True:
         y = int(input("Specify theoffset"))
         seq += 1
         commandtime =int(time.time()*1000) +y
-        command = struct.pack(header,2,3,3,seq,commandtime,0,0)+"server".encode()
+        command = struct.pack(header,2,3,3,seq,commandtime,0,0)
         for c in clients:
             serversocket.sendto(command,c)
