@@ -9,7 +9,7 @@ def create_message():
     commandtype = 0
     seqNum = counter+1
 
-    t1 = time.time()*1000
+    t1 = time.time_ns() // 1000000  
     t2=0
     t3=0
     return struct.pack("!BHBIQQQ" , version , msgtype , commandtype , seqNum , t1 , t2 , t3)

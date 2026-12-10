@@ -17,11 +17,11 @@ while True:
     try:
         message, address = shared.clientSocket.recvfrom(1024)
         version, msgtype, commandtype, seqNum, t1, t2, t3 = struct.unpack(shared.header, message)
-        current_time = time.time()
+        current_time = time.time_ns() // 1000000  # ms
 
         if(msgtype != 2 and shared.offset != None):
             shared.executor_queue.put(message)
         else:
-            shared.offset = ((t2-t1)-(t3 - current_time))/2
+            shared.offset = ((t2-t1)-(t3 - current_time))//2
     except timeout:
         continue

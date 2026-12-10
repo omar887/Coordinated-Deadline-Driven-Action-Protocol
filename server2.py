@@ -11,13 +11,13 @@ def server():
     while True:
         message,clientaddress = serversocket.recvfrom(2048)
         actual = struct.unpack(header,message)
-        t2 = int(time.time()*1000000)
+        t2 = time.time_ns() // 1000000 
         seq = actual[2]
         msg = actual[1]
         if msg ==1:
             if clientaddress not in clients:
                 clients.append(clientaddress)
-            t3 = int(time,time()*1000000)
+            t3 = time.time_ns() // 1000000  
             serversocket.sendto(struct.pack(header,2,2,0,seq,actual[5],t2,t3))
         if msg == 4:
             if seq not in finished:
@@ -31,7 +31,7 @@ while True:
         print(list(finished))
     elif(x==2):
         y = int(input("specify the offeset (ms)"))
-        commandtime = int(time.time()+y)
+        commandtime = time.time_ns() // 1000000 + y  # ms
         command = struct.pack(header,2,3,1,)+"server".encode()
         for c in clients:
             serversocket.sendto(command,c)
