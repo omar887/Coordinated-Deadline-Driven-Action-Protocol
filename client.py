@@ -82,6 +82,8 @@ try:
             packet, _ = client_socket.recvfrom(2048)
         except timeout:
             continue
+        except ConnectionResetError:
+            continue
 
         received_at = now_us()
 
