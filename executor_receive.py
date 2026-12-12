@@ -9,5 +9,6 @@ def execute_receiving():
         msg = executor_queue.get() # waits until queue is non-empty, concurrently safe
         fields = struct.unpack(header, msg[:header_size])
         event = fields[2]
+        seq = fields[3]
         exec_time = fields[4]
-        threading.Thread(target=executeEvent, args = (event,exec_time)).start()
+        threading.Thread(target=executeEvent, args = (event,exec_time,seq)).start()
