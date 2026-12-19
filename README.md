@@ -1,9 +1,10 @@
-# Coordinated Deadline-Driven Action Protocol
+# Coordinated Deadline-Driven Action Protocol (v2)
 
-A small UDP protocol where a server tells a client to perform an action at a
-specific future time. The client synchronizes its clock with the server, schedules the command against the server's clock, executes it at the deadline, and sends back a confirmation with the actual execution time so the server can measure the error.
-
-**video link** : https://youtu.be/aaEHPIWAlVA  
+A small UDP protocol where a server tells one or more clients to perform an
+action at a specific future time. Each client keeps its clock synchronized
+with the server, schedules the command against the server's clock, executes
+it at the deadline, and sends back a confirmation with the actual execution
+time.
 
 ## Phase 2 acceptance tests
 
@@ -24,21 +25,21 @@ readiness requirements, and a launcher for 50 real client processes.
    ```
 
 2. Start the server in one terminal:
-   ```bash
-   python3 server.py
-   ```
-
-3. Start the client in a second terminal:
 
    ```bash
-   python3 client.py
+   python3 server2.py
    ```
 
-4. Go back to the server terminal and press **Enter** to send a command.
-   The server schedules the action 500 ms in the future.
+3. Start one or more clients, each in its own terminal:
 
-5. The client prints the received command, executes it at the deadline, and
-   sends a confirmation. The server then prints the scheduled time, the
-   actual execution time, and the execution error in µs/ms.
+   ```bash
+   python3 main_client.py
+   ```
 
-6. Stop the client with `Ctrl+C`.
+4. In the server terminal, enter **2** to send a command, then enter how many
+   milliseconds in the future it should run.
+
+5. Each client executes the command at the deadline and sends a confirmation.
+   Enter **1** in the server terminal to print the confirmed execution times.
+
+6. Stop the clients and the server with `Ctrl+C`.
