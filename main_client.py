@@ -22,6 +22,6 @@ while True:
         if(msgtype != 2 and shared.offset != None):
             shared.executor_queue.put(message)
         else:
-            shared.offset = ((t2-t1)-(t3 - current_time))//2
+            shared.offset = ((t2-t1)+(t3 - current_time))//2
     except timeout:
         continue

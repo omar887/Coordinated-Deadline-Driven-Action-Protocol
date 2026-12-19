@@ -5,6 +5,15 @@ specific future time. The client synchronizes its clock with the server, schedul
 
 **video link** : https://youtu.be/aaEHPIWAlVA  
 
+## Phase 2 acceptance tests
+
+The current phase 2 test plan targets `server2.py` and `main_client.py` with
+its supporting modules. The older `server.py` / `client.py` instructions below
+describe the original prototype.
+
+See [the 50-client test plan](tests/README.md) for 50 acceptance cases,
+readiness requirements, and a launcher for 50 real client processes.
+
 ## Running Locally
 
 1. Clone the repo:
