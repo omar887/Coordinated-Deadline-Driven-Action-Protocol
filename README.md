@@ -12,8 +12,9 @@ The current phase 2 test plan targets `server2.py` and `main_client.py` with
 its supporting modules. The older `server.py` / `client.py` instructions below
 describe the original prototype.
 
-See [the 50-client test plan](tests/README.md) for 50 acceptance cases,
-readiness requirements, and a launcher for 50 real client processes.
+See [the test scenarios](tests/README.md): baseline, symmetric delay, high
+jitter and bursty loss, run with `tc netem` by `tests/run_scenarios.py`
+(`sudo python3 tests/run_scenarios.py all`).
 
 ## Running Locally
 
