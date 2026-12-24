@@ -1,0 +1,78 @@
+[
+  {
+    "scenario": "baseline",
+    "netem": null,
+    "verdict": "PASS",
+    "failures": [],
+    "error_ms": {
+      "min": 0,
+      "median": 1.0,
+      "max": 5,
+      "p95_abs": 3
+    },
+    "max_spread_ms": 3,
+    "executions_normal": 2500,
+    "expected_pairs_normal": 2500,
+    "confirmations_normal": 2500,
+    "drops_logged": 0,
+    "notes": []
+  },
+  {
+    "scenario": "symmetric",
+    "netem": "delay 50ms",
+    "verdict": "PASS",
+    "failures": [],
+    "error_ms": {
+      "min": -1,
+      "median": 1.0,
+      "max": 4,
+      "p95_abs": 3
+    },
+    "max_spread_ms": 4,
+    "executions_normal": 2500,
+    "expected_pairs_normal": 2500,
+    "confirmations_normal": 2500,
+    "drops_logged": 0,
+    "notes": []
+  },
+  {
+    "scenario": "jitter",
+    "netem": "delay 40ms 20ms",
+    "verdict": "PASS",
+    "failures": [],
+    "error_ms": {
+      "min": -18,
+      "median": 1.0,
+      "max": 21,
+      "p95_abs": 16
+    },
+    "max_spread_ms": 39,
+    "executions_normal": 2500,
+    "expected_pairs_normal": 2500,
+    "confirmations_normal": 2500,
+    "drops_logged": 0,
+    "notes": [
+      "Rolling-average offset is not observable from logs (clients do not log their offset). main_client.py currently overwrites the offset with each new sample; check the code before claiming this criterion."
+    ]
+  },
+  {
+    "scenario": "loss",
+    "netem": "loss random 5% 10%",
+    "verdict": "PASS",
+    "failures": [],
+    "error_ms": {
+      "min": -1,
+      "median": 2.0,
+      "max": 4,
+      "p95_abs": 3
+    },
+    "max_spread_ms": 3,
+    "executions_normal": 1972,
+    "expected_pairs_normal": 2000,
+    "confirmations_normal": 1957,
+    "drops_logged": 494,
+    "notes": [
+      "Loss also hits sync and confirmation packets; normal commands that were lost are reported, not failed."
+    ]
+  }
+]
