@@ -1,5 +1,0 @@
-Scenario,netem,Acceptance criteria,Status,Executions / expected,Confirmations,Error min/median/max (ms),Max spread (ms),Drops logged,Evidence path
-Baseline (LAN),none,All clients execute within ±5 ms of each other.,Not run,,,,,,
-Symmetric delay,delay 50ms,RTT calculation correctly offsets the delay; execution within ±15 ms.,Not run,,,,,,
-High jitter,delay 40ms 20ms,Clients use a rolling average for clock offsets; execution within ±25 ms.,Not run,,,,,,
-Bursty loss,loss random 5% 10%,Late packets (arriving after the deadline) are identified and dropped by clients.,Not run,,,,,,

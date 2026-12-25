@@ -12,9 +12,9 @@ def executeEvent(event,exec_time,seq):
     delay = local_exec_time - now_ms()
     if delay > 0:
         time.sleep(delay / 1000)
-        print(f"executing event {event} at local time {now_ms()}")
+        print(f"executing event {event} seq={seq} at local time {now_ms()}\n", end="", flush=True)
         executed_at = now_ms() + shared.offset
         confirm = struct.pack(shared.header, 1, CONFIRM_MSGTYPE, event, seq, executed_at, 0, 0)
         shared.clientSocket.sendto(confirm, shared.addr)
     else:
-        print("event dropped, received after planned time.")
+        print(f"event dropped, received after planned time. seq={seq} late_by_ms={-delay}\n", end="", flush=True)

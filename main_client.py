@@ -23,5 +23,8 @@ while True:
             shared.executor_queue.put(message)
         else:
             shared.offset = ((t2-t1)+(t3 - current_time))//2
+            rtt = (current_time - t1) - (t3 - t2)
+            print(f"sync seq={seqNum} t1={t1} t2={t2} t3={t3} t4={current_time} "
+                  f"rtt={rtt} offset={shared.offset}\n", end="", flush=True)
     except timeout:
         continue
