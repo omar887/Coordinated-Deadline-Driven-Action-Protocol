@@ -21,10 +21,6 @@ SCENARIOS = [
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def now_ms():
-    return int(time.time() * 1000)
-
-
 def is_late(scenario, seq):
     return scenario == "loss" and seq % 5 == 0
 
@@ -49,25 +45,33 @@ def run_scenario(scenario, netem, folder):
 
         time.sleep(5)  # let the clients sync their clocks
 
-        targets = {}  # command seq -> time it should execute
         for seq in range(1, COMMANDS + 1):
             if is_late(scenario, seq):
                 lead = LATE_MS
             else:
                 lead = LEAD_MS
-            targets[seq] = now_ms() + lead
             server.stdin.write("2\n" + str(lead) + "\n")  # server menu: 2 = send command, then lead
             server.stdin.flush()
             time.sleep(1)
 
         time.sleep(2)  # let the last command execute
-        return targets
 
     finally:  # always stop everything and remove netem, even after an error
         for process in processes:
             process.kill()
         if netem != "":
             os.system("tc qdisc del dev lo root")
+
+
+def read_server_log(folder):
+    targets = {}  # command seq -> time the server wants it executed
+    for line in open(folder + "/server.log"):
+        if "sending event" in line:
+            # ...sending event 3 seq=5 execute at 1797967807994
+            words = line.split("sending event")[1].split()
+            seq = int(words[1].replace("seq=", ""))
+            targets[seq] = int(words[-1])
+    return targets
 
 
 def read_client_logs(folder, targets):
@@ -118,7 +122,8 @@ def main():
     for scenario, netem in SCENARIOS:
         print("Running " + scenario + "...")
         os.makedirs(folder + "/" + scenario)
-        targets = run_scenario(scenario, netem, folder + "/" + scenario)
+        run_scenario(scenario, netem, folder + "/" + scenario)
+        targets = read_server_log(folder + "/" + scenario)
         executions, offsets, rtts, misses = read_client_logs(folder + "/" + scenario, targets)
 
         divergence = []  # per command: latest execution - earliest execution
