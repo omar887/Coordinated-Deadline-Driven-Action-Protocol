@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import statistics
 import subprocess
 import time
@@ -66,10 +67,10 @@ def run_scenario(scenario, netem, folder):
 def read_server_log(folder):
     targets = {}  # command seq -> time the server wants it executed
     for line in open(folder + "/server.log"):
-        # command <seq> <execute_at> <clients> <lead>
-        if line.startswith("command "):
-            words = line.split()
-            targets[int(words[1])] = int(words[2])
+        # <menu prompts>sending event 3 seq=<seq> execute at <execute_at>
+        match = re.search(r"seq=(\d+) execute at (\d+)", line)
+        if match:
+            targets[int(match.group(1))] = int(match.group(2))
     return targets
 
 
