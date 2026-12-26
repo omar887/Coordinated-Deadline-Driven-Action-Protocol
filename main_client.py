@@ -23,6 +23,7 @@ def handle(message, address, t4):
         rtt = (t4 - t1) - (t3 - t2)
         raw = ((t2 - t1) + (t3 - t4)) / 2
         offsets.append(raw)
+        # offset is a rolling average of the last 8 sync responses        
         shared.offset = round(sum(offsets) / len(offsets))
         shared.log(f"sync {seq} {t1} {t2} {t3} {t4} {rtt} {raw} {shared.offset}")
 
@@ -44,7 +45,6 @@ def main():
             message, address = shared.clientSocket.recvfrom(1024)
             handle(message, address, shared.now_ms())
         except (timeout, ConnectionResetError):
-            # Windows can report an unreachable UDP peer after the server exits.
             continue
 
 
