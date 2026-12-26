@@ -1,0 +1,4 @@
+  File "/home/omar/uni/networking/Coordinated-Deadline-Driven-Action-Protocol/server2.py", line 44
+    >>>>>>> 8ba015490a55e36f74ed9a0254a04ac6d73d5307
+            ^
+SyntaxError: invalid decimal literal
