@@ -1,151 +1,180 @@
-"""Run inside an isolated Linux network namespace. See tests/README.md."""
-import argparse
-from datetime import datetime
-from pathlib import Path
-import platform
-import shutil
-import signal
+import json
+import os
+import statistics
 import subprocess
-import sys
-import tarfile
-import tempfile
 import time
+from datetime import datetime
 
-ROOT = Path(__file__).resolve().parents[1]
 CLIENTS = 50
 COMMANDS = 50
-INTERVAL = 0.20
-LOSS = "loss gemodel 4.736842% 90% 100% 0%"
-SCENARIOS = {
-    "baseline": "",
-    "symmetric": "delay 50ms",
-    "jitter": "delay 40ms 20ms seed {seed}",
-    "loss": LOSS + " seed {seed}",
-    "asymmetric": "",
-}
+LEAD_MS = 500  # normal commands execute 500 ms after they are sent
+LATE_MS = -100  # in the loss scenario, every 5th command is sent already expired
+
+# scenario name, netem settings
+SCENARIOS = [
+    ["baseline", ""],
+    ["symmetric", "delay 50ms"],
+    ["jitter", "delay 40ms 20ms"],
+    ["loss", "loss random 5% 10%"],
+]
+
+PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def network(command, log):
-    print(command, file=log, flush=True)
-    subprocess.run(command.split(), stdout=log, stderr=log, check=True)
+def is_late(scenario, seq):
+    return scenario == "loss" and seq % 5 == 0
 
 
-def setup(name, seed, log):
-    if name == "asymmetric":
-        network("tc qdisc add dev lo root handle 1: prio bands 3", log)
-        for band, direction, delay in [(1, "dport", 20), (2, "sport", 60)]:
-            network(f"tc qdisc add dev lo parent 1:{band} handle {band}0: netem delay {delay}ms", log)
-            network(f"tc filter add dev lo parent 1: protocol ip prio {band} u32 "
-                    f"match ip {direction} 5677 0xffff flowid 1:{band}", log)
-        network("tc filter show dev lo parent 1:", log)
-    elif name != "baseline":
-        options = SCENARIOS[name].format(seed=seed)
-        network("tc qdisc add dev lo root netem " + options, log)
-    network("tc qdisc show dev lo", log)
+def run_scenario(scenario, netem, folder):
+    if netem != "":
+        os.system("tc qdisc add dev lo root netem " + netem)
 
-
-def issue(server, count, lead):
-    for _ in range(count):
-        server.stdin.write(f"2\n{lead}\n")
-        server.stdin.flush()
-        time.sleep(INTERVAL)
-    time.sleep(1.2)
-
-
-def experiment(name, seed, work, log):
     processes = []
-    with open(work / "capture.log", "w") as capture_log:
-        capture = subprocess.Popen(["tcpdump", "-i", "lo", "-nn", "-s", "0", "-B", "8192",
-                                    "-U", "-w", str(work / "traffic.pcap"), "udp", "port", "5677"],
-                                   stderr=capture_log)
-        try:
-            time.sleep(0.3)
-            if capture.poll() is not None:
-                raise RuntimeError("tcpdump failed to start")
-            for i in range(CLIENTS + 1):
-                script = "main_client.py" if i else "server2.py"
-                filename = f"client{i}.log" if i else "server.log"
-                with open(work / filename, "w") as out:
-                    proc = subprocess.Popen([sys.executable, "-B", "-u", script], cwd=ROOT,
-                                            stdin=subprocess.PIPE, stdout=out, stderr=out, text=True)
-                processes.append(proc)
-                time.sleep(0.01 if i else 0.1)
+    try:
+        server_log = open(folder + "/server.log", "w")
+        server = subprocess.Popen(["python3", "-u", "server2.py"], cwd=PROJECT, text=True,
+                                  stdin=subprocess.PIPE, stdout=server_log, stderr=server_log)
+        processes.append(server)
 
-            server = processes[0]
-            time.sleep(3)
-            for i in range(1, CLIENTS + 1):
-                if (work / f"client{i}.log").read_text().count("sync ") < 8:
-                    raise RuntimeError(f"client {i} failed to synchronize")
-            issue(server, COMMANDS, 500)
+        # run the client scripts for the scenario 
+        for i in range(1, CLIENTS + 1):
+            client_log = open(folder + "/client" + str(i) + ".log", "w")
+            client = subprocess.Popen(["python3", "-u", "main_client.py"], cwd=PROJECT,
+                                      stdout=client_log, stderr=client_log)
+            processes.append(client)
 
-            if name == "loss":
-                # A valid command arrives late through the network, even with a good clock.
-                network("tc -s qdisc show dev lo", log)
-                network(f"tc qdisc change dev lo root netem delay 400ms {LOSS} seed {seed}", log)
-                network("tc qdisc show dev lo", log)
-                time.sleep(1)
-                issue(server, 5, 300)
+        time.sleep(5)  # let the clients sync their clocks
 
-            server.stdin.write("1\n")
+        for seq in range(1, COMMANDS + 1):
+            if is_late(scenario, seq):
+                lead = LATE_MS
+            else:
+                lead = LEAD_MS
+            server.stdin.write("2\n" + str(lead) + "\n")  # server menu: 2 = send command, then lead
             server.stdin.flush()
-            time.sleep(0.4)
-            if any(p.poll() is not None for p in processes):
-                raise RuntimeError("An application stopped early")
-            if "verification complete" not in (work / "server.log").read_text():
-                raise RuntimeError("Server verification missing")
-        finally:
-            for p in processes:
-                p.terminate()
-            for p in processes:
-                p.wait()
-            time.sleep(0.25)
-            capture.send_signal(signal.SIGINT)
-            if capture.wait() != 0:
-                raise RuntimeError("Capture failed")
+            time.sleep(1)
+
+        time.sleep(2)  # let the last command execute
+
+    finally:  # always stop everything and remove netem, even after an error
+        for process in processes:
+            process.kill()
+        if netem != "":
+            os.system("tc qdisc del dev lo root")
 
 
-def run(name, seed, folder):
-    folder.mkdir(parents=True)
-    with tempfile.TemporaryDirectory() as tmp, open(folder / "network.txt", "w") as log:
-        work = Path(tmp)
-        print(platform.platform(), sys.version, f"seed={seed}", file=log)
-        network("tc -V", log)
-        network("tcpdump --version", log)
-        try:
-            setup(name, seed, log)
-            experiment(name, seed, work, log)
-            network("tc -s qdisc show dev lo", log)
-        finally:
-            if name != "baseline" and "noqueue" not in subprocess.check_output(
-                    ["tc", "qdisc", "show", "dev", "lo"], text=True):
-                network("tc qdisc del dev lo root", log)
-            with tarfile.open(folder / "logs.tar.gz", "w:gz", compresslevel=2) as archive:
-                for path in sorted(work.glob("*.log")):
-                    archive.add(path, arcname=path.name)
-            if (work / "traffic.pcap").exists():
-                shutil.copyfile(work / "traffic.pcap", folder / "traffic.pcap")
+def read_server_log(folder):
+    targets = {}  # command seq -> time the server wants it executed
+    for line in open(folder + "/server.log"):
+        if "sending event" in line:
+            # ...sending event 3 seq=5 execute at 1797967807994
+            words = line.split("sending event")[1].split()
+            seq = int(words[1].replace("seq=", ""))
+            targets[seq] = int(words[-1])
+    return targets
+
+
+def read_client_logs(folder, targets):
+    executions = {}  # command seq -> list of times the clients executed it
+    for seq in targets:
+        executions[seq] = []
+    offsets = []
+    rtts = []
+    misses = 0
+
+    sync_csv = open(folder + "/sync.csv", "w")
+    sync_csv.write("client,time_ms,rtt_ms,clock_offset_ms\n")
+
+    for i in range(1, CLIENTS + 1):
+        for line in open(folder + "/client" + str(i) + ".log"):
+            words = line.split()
+
+            # executing event 3 seq=5 at local time 1797967807994
+            if line.startswith("executing event"):
+                seq = int(words[3].replace("seq=", ""))
+                executions[seq].append(int(words[-1]))
+
+            # sync seq=1 t1=.. t2=.. t3=.. t4=.. rtt=.. offset=..
+            elif line.startswith("sync"):
+                t4 = words[5].replace("t4=", "")
+                rtt = int(words[6].replace("rtt=", ""))
+                offset = int(words[7].replace("offset=", ""))
+                rtts.append(rtt)
+                offsets.append(offset)
+                sync_csv.write("client" + str(i) + "," + t4 + "," + str(rtt) + "," + str(offset) + "\n")
+
+            # event dropped, received after planned time. seq=10 late_by_ms=100
+            elif line.startswith("event dropped"):
+                misses += 1
+
+    sync_csv.close()
+    return executions, offsets, rtts, misses
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--runs", type=int, default=5)
-    parser.add_argument("--seed", type=int, default=36101)
-    parser.add_argument("--output", type=Path, default=ROOT / "tests/results" / datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
-    args = parser.parse_args()
-    if len(subprocess.check_output(["ip", "-o", "link"]).splitlines()) != 1:
-        sys.exit("Use sudo unshare -n python3 tests/run_tests.py in a fresh namespace.")
-    subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
-    if "noqueue" not in subprocess.check_output(["tc", "qdisc", "show", "dev", "lo"], text=True):
-        sys.exit("Expected a clean loopback interface")
-    print("Results:", args.output, flush=True)
-    for seed in range(args.seed, args.seed + args.runs):
-        for name in SCENARIOS:
-            print(datetime.now().isoformat(timespec="seconds"), name, seed, flush=True)
-            run(name, seed, args.output / name / str(seed))
-    for script in ("analyze.py", "check_pcaps.py"):
-        subprocess.run([sys.executable, "-B", script, str(args.output.resolve())],
-                       cwd=ROOT / "tests", check=True)
+    if os.geteuid() != 0:
+        print("netem needs root: sudo python3 tests/run_tests.py")
+        return
+
+    folder = PROJECT + "/tests/results/" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    report = []
+
+    for scenario, netem in SCENARIOS:
+        print("Running " + scenario + "...")
+        os.makedirs(folder + "/" + scenario)
+        run_scenario(scenario, netem, folder + "/" + scenario)
+        targets = read_server_log(folder + "/" + scenario)
+        executions, offsets, rtts, misses = read_client_logs(folder + "/" + scenario, targets)
+
+        divergence = []  # per command: latest execution - earliest execution
+        worst_error = 0  # largest distance from the target time, in ms
+        executed = 0
+        expected = 0
+        late_executed = 0
+        for seq in targets:
+            times = executions[seq]
+            if is_late(scenario, seq):
+                late_executed += len(times)
+                continue
+            expected += CLIENTS
+            executed += len(times)
+            if len(times) > 0:
+                divergence.append(max(times) - min(times))
+            for t in times:
+                worst_error = max(worst_error, abs(t - targets[seq]))
+
+        if scenario == "baseline":
+            passed = max(divergence) <= 5
+        elif scenario == "symmetric":
+            passed = worst_error <= 15
+        elif scenario == "jitter":
+            passed = worst_error <= 25
+        else:
+            passed = misses > 0 and late_executed == 0
+        if scenario != "loss" and executed != expected:
+            passed = False  # without packet loss, every client must execute every command
+
+        print("  PASS" if passed else "  FAIL")
+        report.append({
+            "scenario": scenario,
+            "netem": netem,
+            "passed": passed,
+            "executed": executed,
+            "expected": expected,
+            "worst_execution_error_ms": worst_error,
+            "execution_divergence_ms": divergence,  # one value per command
+            "calculated_clock_offset_ms": {"mean": statistics.mean(offsets), "min": min(offsets), "max": max(offsets)},
+            "deadline_miss_count": misses,
+            "rtt_variance_ms2": statistics.pvariance(rtts),
+        })
+
+    with open(folder + "/results.json", "w") as f:
+        json.dump(report, f, indent=2)
+
+    if "SUDO_USER" in os.environ:  # give the results folder back to you instead of root
+        os.system("chown -R " + os.environ["SUDO_USER"] + " " + folder)
+
+    print("Results: " + folder + "/results.json")
 
 
-if __name__ == "__main__":
-    main()
+main()

@@ -1,21 +1,22 @@
-from collections import deque
 import time
-import threading
-import shared
+import struct
+from shared import clientSocket, addr
 
 counter = 0
-pending = deque(maxlen=16)
-pending_lock = threading.Lock()
+def create_message():
+    version = 1
+    msgtype = 1
+    commandtype = 0
+    seqNum = counter+1
 
+    t1 = time.time_ns() // 1000000  
+    t2=0
+    t3=0
+    return struct.pack("!BHBIQQQ" , version , msgtype , commandtype , seqNum , t1 , t2 , t3)
 
-def main_think():
-    global counter
-    while True:
-        counter = counter % 0xffffffff + 1
-        t1 = shared.now_ms()
-        with pending_lock:
-            pending.append((counter, t1))
-        shared.send(shared.clientSocket, shared.addr, shared.SYNC_REQUEST, 0, counter, t1, 0, 0)
-        if counter == 1:
-            shared.log(f"port {shared.clientSocket.getsockname()[1]}")
+def main_think():    
+    while True:  
+        message = create_message()
+        clientSocket.sendto(message, addr)
         time.sleep(0.25)
+

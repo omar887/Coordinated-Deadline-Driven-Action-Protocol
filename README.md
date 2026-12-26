@@ -1,28 +1,45 @@
-# Coordinated Deadline-Driven Action Protocol (CDDAP v2)
+# Coordinated Deadline-Driven Action Protocol (v2)
 
-The server sends each registered UDP endpoint a common future deadline. Each client averages up to eight offset measurements, waits on its own clock and reports its local start and server-time estimate. Event 3 is a simulated action.
+A small UDP protocol where a server tells one or more clients to perform an
+action at a specific future time. Each client keeps its clock synchronized
+with the server, schedules the command against the server's clock, executes
+it at the deadline, and sends back a confirmation with the actual execution
+time.
 
-- [Full RFC](docs/Network_RFC.pdf) and [four-page Mini-RFC](docs/Mini_RFC.pdf)
-- [LaTeX source](docs/Network_RFC.tex) and [compact entry point](docs/Mini_RFC.tex)
-- [Test instructions and Linux commands](tests/README.md)
-- [Experimental report](docs/Experimental_Report.pdf) and [discussion guide](docs/discussion-guide.md)
-- [Latest results](tests/results/2026-12-26_06-20-46/runs.csv), [min/median/max](tests/results/2026-12-26_06-20-46/summary.csv), [plots](tests/results/2026-12-26_06-20-46/graphs/CDDAP-results.pdf) and [packet checks](tests/results/2026-12-26_06-20-46/captures.csv)
+## Phase 2 acceptance tests
 
-## Local demonstration
+The current phase 2 test plan targets `server2.py` and `main_client.py` with
+its supporting modules. The older `server.py` / `client.py` instructions below
+describe the original prototype.
 
-Use Python 3.10 or newer. On Windows use `python` where the examples show `python3`. The application uses only the standard library.
+See [the tests](tests/README.md): baseline, symmetric delay, high jitter and
+bursty loss, run with `tc netem` by `sudo python3 tests/run_tests.py`.
 
-1. Run `python3 server2.py` in a terminal.
-2. Run `python3 main_client.py` in each of at least four other terminals. Default destination is 127.0.0.1:5677. For multiple machines set `CDDAP_HOST` to the server's IPv4 address on each client before launch.
-3. Wait for sync lines, enter `2` then `500` in the server terminal. Valid leads are 300–1,000 ms.
-4. After the deadline and return trip, enter `1` to see server verification. Check confirmed, missing, worst error, spread and variance. The server counts a command as successful when all registered endpoints confirm, at least four participated and reported errors are within 15 ms. This check depends on the clients' clock estimates.
-5. Stop clients with Ctrl+C and the server with `0`. Restart clients when restarting the server. There is no session reset packet.
+## Running Locally
 
-## Testing
+1. Clone the repo:
 
-Use Linux or WSL2 then run this command:
+   ```bash
+   git clone https://github.com/omar887/Coordinated-Deadline-Driven-Action-Protocol.git
+   cd Coordinated-Deadline-Driven-Action-Protocol
+   ```
 
-```sh
-python3 -B -m unittest discover tests -v
-sudo unshare -n python3 -B tests/run_tests.py
-```
+2. Start the server in one terminal:
+
+   ```bash
+   python3 server2.py
+   ```
+
+3. Start one or more clients, each in its own terminal:
+
+   ```bash
+   python3 main_client.py
+   ```
+
+4. In the server terminal, enter **2** to send a command, then enter how many
+   milliseconds in the future it should run.
+
+5. Each client executes the command at the deadline and sends a confirmation.
+   Enter **1** in the server terminal to print the confirmed execution times.
+
+6. Stop the clients and the server with `Ctrl+C`.
