@@ -1,0 +1,5 @@
+Launching 50 real clients from main_client.py.
+Logs: D:\College\semester 5\Computer Networking\project phase 2\Coordinated-Deadline-Driven-Action-Protocol\tests\results\run_20261210T145158_253286Z\clients
+Start server2.py separately. Verify registration and actions there.
+Processes alive: 50/50. Protocol results require the test checklist.
+Evidence saved to D:\College\semester 5\Computer Networking\project phase 2\Coordinated-Deadline-Driven-Action-Protocol\tests\results\run_20261210T145158_253286Z\clients\summary.json

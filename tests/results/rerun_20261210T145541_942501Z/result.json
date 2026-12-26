@@ -1,0 +1,16 @@
+{
+  "clients_started": 50,
+  "launcher_exit": 0,
+  "tracebacks": 0,
+  "clients_executing_once": 50,
+  "executions": 50,
+  "drops": 0,
+  "confirmed_clients": 0,
+  "execution_spread_ms": 2,
+  "target_bounds_ms": [
+    1796914544679,
+    1796914544692
+  ],
+  "executions_provably_within_15ms_on_shared_clock": 50,
+  "server_confirmation_snapshot": {}
+}

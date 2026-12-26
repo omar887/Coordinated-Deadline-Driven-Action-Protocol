@@ -1,0 +1,22 @@
+Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35 3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0] seed=36102
+tc -V
+tc utility, iproute2-6.12.0
+tcpdump --version
+tcpdump version 4.99.1
+libpcap version 1.10.1 (with TPACKET_V3)
+OpenSSL 3.0.2 15 Mar 2022
+tc qdisc add dev lo root netem loss gemodel 4.736842% 90% 100% 0% seed 36102
+tc qdisc show dev lo
+qdisc netem 8008: root refcnt 2 limit 1000 loss gemodel p 4.73684% r 90% 1-h 100% 1-k 0% seed 36102
+tc -s qdisc show dev lo
+qdisc netem 8008: root refcnt 2 limit 1000 loss gemodel p 4.73684% r 90% 1-h 100% 1-k 0% seed 36102
+ Sent 745328 bytes 10072 pkt (dropped 510, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+tc qdisc change dev lo root netem delay 400ms loss gemodel 4.736842% 90% 100% 0% seed 36102
+tc qdisc show dev lo
+qdisc netem 8008: root refcnt 2 limit 1000 delay 400ms loss gemodel p 4.73684% r 90% 1-h 100% 1-k 0% seed 36102
+tc -s qdisc show dev lo
+qdisc netem 8008: root refcnt 2 limit 1000 delay 400ms loss gemodel p 4.73684% r 90% 1-h 100% 1-k 0% seed 36102
+ Sent 855366 bytes 11559 pkt (dropped 578, overlimits 0 requeues 0) 
+ backlog 13458b 141p requeues 0
+tc qdisc del dev lo root

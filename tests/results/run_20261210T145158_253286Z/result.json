@@ -1,0 +1,12 @@
+{
+  "launcher_exit_code": 1,
+  "clients_started": 50,
+  "tracebacks": 50,
+  "alive_before_cleanup": 50,
+  "execution_logs": 0,
+  "drop_logs": 0,
+  "errors": {
+    "struct.error: unpack requires a buffer of 32 bytes": 50
+  },
+  "server_output": "1 for list of confirmed things or 2 for sending command (time will be specifed latyer)Specify theoffset1 for list of confirmed things or 2 for sending command (time will be specifed latyer){}\n1 for list of confirmed things or 2 for sending command (time will be specifed latyer)"
+}

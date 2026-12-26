@@ -1,0 +1,414 @@
+{
+  "entry_point": "main_client.py",
+  "server_under_test": "server2.py",
+  "requested_clients": 50,
+  "started_clients": 50,
+  "duration_seconds": 4.167,
+  "interrupted": false,
+  "launch_error": null,
+  "clients_with_tracebacks": 50,
+  "protocol_verdict": "NOT_EVALUATED",
+  "note": "A live process does not prove its worker threads, sync, or actions work.",
+  "clients": [
+    {
+      "client": "C01",
+      "pid": 17976,
+      "log": "C01.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C02",
+      "pid": 32028,
+      "log": "C02.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C03",
+      "pid": 24320,
+      "log": "C03.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C04",
+      "pid": 9236,
+      "log": "C04.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C05",
+      "pid": 24352,
+      "log": "C05.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C06",
+      "pid": 16572,
+      "log": "C06.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C07",
+      "pid": 35696,
+      "log": "C07.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C08",
+      "pid": 13888,
+      "log": "C08.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C09",
+      "pid": 35616,
+      "log": "C09.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C10",
+      "pid": 14524,
+      "log": "C10.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C11",
+      "pid": 27412,
+      "log": "C11.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C12",
+      "pid": 36724,
+      "log": "C12.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C13",
+      "pid": 9580,
+      "log": "C13.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C14",
+      "pid": 35424,
+      "log": "C14.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C15",
+      "pid": 35348,
+      "log": "C15.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C16",
+      "pid": 18244,
+      "log": "C16.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C17",
+      "pid": 37984,
+      "log": "C17.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C18",
+      "pid": 22368,
+      "log": "C18.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C19",
+      "pid": 34084,
+      "log": "C19.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C20",
+      "pid": 22496,
+      "log": "C20.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C21",
+      "pid": 5300,
+      "log": "C21.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C22",
+      "pid": 38088,
+      "log": "C22.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C23",
+      "pid": 15888,
+      "log": "C23.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C24",
+      "pid": 15404,
+      "log": "C24.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C25",
+      "pid": 8148,
+      "log": "C25.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C26",
+      "pid": 21592,
+      "log": "C26.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C27",
+      "pid": 31708,
+      "log": "C27.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C28",
+      "pid": 28040,
+      "log": "C28.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C29",
+      "pid": 23252,
+      "log": "C29.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C30",
+      "pid": 11336,
+      "log": "C30.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C31",
+      "pid": 18620,
+      "log": "C31.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C32",
+      "pid": 17360,
+      "log": "C32.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C33",
+      "pid": 11036,
+      "log": "C33.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C34",
+      "pid": 28308,
+      "log": "C34.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C35",
+      "pid": 5184,
+      "log": "C35.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C36",
+      "pid": 10596,
+      "log": "C36.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C37",
+      "pid": 11680,
+      "log": "C37.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C38",
+      "pid": 4084,
+      "log": "C38.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C39",
+      "pid": 17284,
+      "log": "C39.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C40",
+      "pid": 38324,
+      "log": "C40.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C41",
+      "pid": 27504,
+      "log": "C41.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C42",
+      "pid": 17800,
+      "log": "C42.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C43",
+      "pid": 27812,
+      "log": "C43.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C44",
+      "pid": 40824,
+      "log": "C44.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C45",
+      "pid": 25060,
+      "log": "C45.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C46",
+      "pid": 29596,
+      "log": "C46.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C47",
+      "pid": 14500,
+      "log": "C47.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C48",
+      "pid": 35964,
+      "log": "C48.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C49",
+      "pid": 36820,
+      "log": "C49.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    },
+    {
+      "client": "C50",
+      "pid": 12132,
+      "log": "C50.log",
+      "exit_before_cleanup": null,
+      "alive_before_cleanup": true,
+      "traceback_detected": true
+    }
+  ]
+}

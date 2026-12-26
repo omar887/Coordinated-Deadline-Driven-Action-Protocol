@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\College\semester 5\Computer Networking\project phase 2\Coordinated-Deadline-Driven-Action-Protocol\main_client.py", line 19, in <module>
+    version, msgtype, commandtype, seqNum, t1, t2, t3 = struct.unpack(shared.header, message)
+                                                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+struct.error: unpack requires a buffer of 32 bytes

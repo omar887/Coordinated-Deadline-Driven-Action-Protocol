@@ -1,0 +1,15 @@
+Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35 3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0] seed=36102
+tc -V
+tc utility, iproute2-6.12.0
+tcpdump --version
+tcpdump version 4.99.1
+libpcap version 1.10.1 (with TPACKET_V3)
+OpenSSL 3.0.2 15 Mar 2022
+tc qdisc add dev lo root netem delay 50ms
+tc qdisc show dev lo
+qdisc netem 8006: root refcnt 2 limit 1000 delay 50ms seed 13802549988247979843
+tc -s qdisc show dev lo
+qdisc netem 8006: root refcnt 2 limit 1000 delay 50ms seed 13802549988247979843
+ Sent 814930 bytes 11005 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+tc qdisc del dev lo root

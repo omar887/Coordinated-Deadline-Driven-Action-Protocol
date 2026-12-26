@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "D:\College\semester 5\Computer Networking\project phase 2\Coordinated-Deadline-Driven-Action-Protocol\main_client.py", line 2, in <module>
+    from sending import main_think
+  File "D:\College\semester 5\Computer Networking\project phase 2\Coordinated-Deadline-Driven-Action-Protocol\sending.py", line 3, in <module>
+    from main_client import clientSocket , addr
+  File "D:\College\semester 5\Computer Networking\project phase 2\Coordinated-Deadline-Driven-Action-Protocol\main_client.py", line 2, in <module>
+    from sending import main_think
+ImportError: cannot import name 'main_think' from 'sending' (consider renaming 'D:\\College\\semester 5\\Computer Networking\\project phase 2\\Coordinated-Deadline-Driven-Action-Protocol\\sending.py' if it has the same name as a library you intended to import)

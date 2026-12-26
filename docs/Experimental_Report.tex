@@ -1,0 +1,82 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{graphicx,booktabs,xcolor,hyperref}
+\definecolor{navy}{HTML}{192C43}
+\definecolor{teal}{HTML}{137C79}
+\setlength{\parskip}{7pt}
+\setlength{\parindent}{0pt}
+\newcommand{\panel}[1]{\clearpage\includegraphics[width=\linewidth,page=#1]{../tests/results/2026-12-26_06-20-46/graphs/CDDAP-results.pdf}\par}
+\newcommand{\heading}[1]{\par{\large\bfseries\color{teal}#1}\par}
+\begin{document}
+\color{navy}
+{\large\color{teal}AIN SHAMS UNIVERSITY \quad CSE361 \quad FALL 2026}
+
+{\huge\bfseries Coordinated Deadline-Driven Action Protocol}
+
+{\Large Experimental report \quad 26 December 2026}
+
+Omar Akram Ahmed, Omar Ayman Hamed, Omar Mohamed Mahmoud, Mohamed Osama Mohamed and Muhammed Ayman Khalifa
+
+\heading{Question and principal finding}
+Can a shared future deadline keep 50 clients aligned despite network delay? The four acceptance profiles passed all five repetitions each. The separate asymmetric experiment exposed an important limit. Clients stayed within 3 ms of one another, yet every action was more than 15 ms late. A group can be synchronized internally while missing the intended target.
+
+\heading{Method}
+One server and 50 Python 3.10.12 clients ran on Ubuntu 22.04 in WSL2. A private Linux network namespace isolated the loopback interface. We used tc 6.12.0 and tcpdump 4.99.1. Each of five repetitions per scenario used fresh application processes. Random profiles used seeds 36101 through 36105. Each client needed at least eight sync samples before testing.
+
+Each repetition issued 50 commands, 200 ms apart with a 500 ms lead. Profiles were baseline, 50 ms each way, 40 ms with 20 ms variation, correlated burst loss, and 20 ms upstream with 60 ms downstream. The loss profile also received five additional delayed command sequences. The main result set therefore covers 62,500 normal client opportunities and 1,250 late-probe opportunities.
+
+\heading{Results across five runs per scenario}
+Each timing entry shows the minimum, median and maximum of the five per-run maxima, in milliseconds. Counts exclude probes.
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule Scenario & Worst target error & Largest spread & Executions & Confirmations\\\midrule
+Baseline & 3 / 3 / 4 & 3 / 3 / 4 & 12,500 & 12,500\\
+Symmetric & 3 / 3 / 4 & 3 / 3 / 4 & 12,500 & 12,500\\
+High jitter & 10 / 11 / 12 & 16 / 17 / 18 & 12,500 & 12,500\\
+Bursty loss & 3 / 4 / 5 & 3 / 3 / 5 & 11,863 & 11,242\\
+Asymmetric & 23 / 23 / 23 & 3 / 3 / 3 & 12,500 & 12,500\\\bottomrule
+\end{tabular}
+\end{center}
+\heading{Reproducibility}
+The data directory is \texttt{tests/results/2026-12-26\_06-20-46}. Each run includes a packet capture, application logs, the active network configuration and CSV measurements. The test README documents the reproduction commands and exact loss-model interpretation.
+
+\panel{1}
+\heading{How we measured target error}
+Each process anchors an epoch timestamp to the same Linux monotonic clock. For this single-host experiment, translate a client's local start $L$ into server coordinates with $L+A_s-A_c$, where $A_s$ and $A_c$ are independently logged startup anchors. The target error is this reference time minus the deadline $Y$. All anchor differences in this dataset were zero. The server's estimate $L+O$ is a separate measurement that may include path bias.
+
+Baseline and symmetric delay both had worst errors of 4 ms across all repetitions. All 12,500 jitter executions also stayed inside the general 15 ms target bound. With no impairment the largest client spread was 4 ms, below the 5 ms baseline limit. Loss statistics describe only observed actions. Missing actions have no execution timestamp.
+
+\panel{2}
+\heading{Why delay variation matters}
+The first chart plots each run's maximum spread against its RTT standard deviation. A larger average round trip alone did little to hurt alignment. In the symmetric profile, 50 ms in each direction cancels from the offset estimate.
+
+Under jitter, different clients could see different forward and return delays on the same exchange. Their estimates differed even while their host clocks agreed. The median command-averaged execution variance rose from 0.48 ms$^2$ in baseline to 7.82 ms$^2$ under jitter. For each command, the population variance uses only observed action starts. The chart then averages those variances over 50 commands.
+
+\panel{3}
+\heading{What the rolling average changes}
+The client computes each offset sample as $[(t_2-t_1)+(t_3-t_4)]/2$. It keeps the most recent eight samples and rounds their mean to an integer millisecond. A command saves that estimate when queued. Later samples affect subsequent commands.
+
+Across 13,136 full-window jitter samples, the standard deviation fell from 8.17 ms for raw offsets to 2.93 ms for filtered offsets. This comparison excludes the first seven samples per client. The lower chart shows offset estimates over time for one client. With a shared host clock, changes describe estimator variation. This experiment cannot establish long-term drift between physical oscillators.
+
+\panel{4}
+\heading{Why the asymmetric case failed the general time goal}
+For server-minus-client offset $O$, the estimated offset is biased by $(d_{\rm forward}-d_{\rm return})/2$. A 20 ms request path and 60 ms response path therefore imply a $-20$ ms bias. The client subtracts this estimate from $Y$, scheduling about 20 ms late. The measured mean error was $+21.046$ ms. All 12,500 actions exceeded 15 ms in absolute error.
+
+Each server verification accepted the normalized reports because the same biased estimate was added back at confirmation. The independent reference caught the error. A rolling mean reduces variable noise but preserves persistent bias. A distributed deployment needs independent calibration or an additional trusted clock reference to assess absolute accuracy.
+
+\panel{5}
+\heading{What was lost and what was rejected}
+The handout's literal \texttt{loss 5\% burst 10\%} was rejected by Linux. The chosen Gilbert--Elliott interpretation has 10\% persistence in the loss state, a 90\% exit probability and a 4.736842\% entry probability, giving about 5\% long-run loss. Other interpretations are possible.
+
+Out of 12,500 normal opportunities, 11,863 executed (94.90\%) and 11,242 confirmations reached the server (89.94\%). This leaves 637 absent actions and 621 executions without a recorded reply. Only three of 250 normal loss-profile commands had all 50 confirmations.
+
+With 400 ms added delay and 300 ms lead, 1,197 of 1,250 probes arrived. All 1,197 were dropped and none executed. The deadline-miss rate across all received actions in this profile was $1197/13060=9.17\%$. The acceptance test checks late rejection, not reliable delivery.
+
+\panel{6}
+\heading{Variation, validation and limitations}
+We calculated population RTT variance across sync samples through the last normal deadline, excluding the later 400 ms probe stage. Median mean RTT rose from 0.23 ms in baseline to 100.40 ms under symmetric delay. Jitter and asymmetric delay produced similar mean RTTs near 80 ms but very different variability and offset bias.
+
+All 25 captures, containing 271,934 frames, were checked against received commands and confirmations. Tcpdump reported zero kernel capture drops. The checks use the UDP payload and endpoint, since capture timestamps and application deadlines are distinct.
+
+Preliminary tests showed a 9 ms baseline spread and a backward wall-clock step. The final suite uses monotonic elapsed time anchored at process startup. All five repetitions were rerun. Millisecond rounding, worker scheduling and logging still vary between runs. Seeded impairments do not control the operating system scheduler.
+\end{document}

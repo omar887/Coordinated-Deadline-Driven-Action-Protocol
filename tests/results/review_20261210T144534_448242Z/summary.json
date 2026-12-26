@@ -1,0 +1,11 @@
+{
+  "clients_requested": 50,
+  "scenario": "one 500 ms command using real server2.py and main_client.py",
+  "application_modified": false,
+  "alive_before_command": 50,
+  "clients_with_header_unpack_error": 50,
+  "clients_with_execution_log": 0,
+  "alive_after_command": 50,
+  "server_confirmation_dictionary_empty": true,
+  "verdict": "FAIL"
+}

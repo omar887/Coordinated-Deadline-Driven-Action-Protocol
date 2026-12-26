@@ -1,0 +1,224 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{amsfonts}
+\usepackage{graphicx,booktabs,array,amsmath,xcolor}
+\usepackage[hidelinks]{hyperref}
+\newif\ifbrief
+\ifdefined\MiniRFC\brieftrue\fi
+\ifbrief
+  \usepackage[margin=0.64in]{geometry}
+  \AtBeginDocument{\small\setlength{\parskip}{2pt}\renewcommand{\arraystretch}{1.03}}
+  \makeatletter
+  \renewcommand\section{\@startsection{section}{1}{0pt}{7pt}{3pt}{\large\bfseries}}
+  \renewcommand\subsection{\@startsection{subsection}{2}{0pt}{5pt}{2pt}{\normalsize\bfseries}}
+  \makeatother
+\else
+  \usepackage[margin=0.95in]{geometry}
+\fi
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.13}
+\newcommand{\longbreak}{\ifbrief\else\clearpage\fi}
+\newcommand{\onlylong}[1]{\ifbrief\else#1\fi}
+\newcommand{\names}{Omar Akram Ahmed & 24P0071\\
+Omar Ayman Hamed & 24P0267\\
+Omar Mohamed Mahmoud & 24P0270\\
+Mohamed Osama Mohamed & 24P0235\\
+Muhammed Ayman Khalifa & 24P0293}
+\begin{document}
+\begin{center}
+\ifbrief
+  {\Large\bfseries Coordinated Deadline-Driven Action Protocol (CDDAP)}\\
+  Ain Shams University \quad CSE361 \quad Mini-RFC \quad Version 2 \quad December 2026\\[3pt]
+  {\footnotesize\begin{tabular}{rl}\names\end{tabular}}
+\else
+  \vspace*{0.8in}
+  \includegraphics[width=2.4in]{rfc-assets/faculty.png}\\[6pt]
+  {\color{blue}Faculty of Engineering, Ain Shams University}\\[18pt]
+  {\LARGE RFC\\[6pt] Coordinated Deadline-Driven Action\\[3pt] Protocol (CDDAP)}\\[10pt]
+  CSE361 \quad Version 2 \quad December 2026\\
+  \rule{0.84\linewidth}{0.4pt}\\[8pt]
+  \begin{tabular}{rl}\names\end{tabular}
+\fi
+\end{center}
+\longbreak
+\section{Introduction}
+CDDAP coordinates a simulated action across UDP clients. If clients trigger on arrival, different network delays become differences in execution time. The coordinator instead sends one future deadline. Each client estimates the server clock, waits locally and reports when it started.
+\subsection{Use case}
+A camera rig needs multiple views of the same instant. Each camera can receive the command at a different time and still aim for the same exposure time. The prototype records event 3 in a log to simulate that trigger.
+\subsection{Assumptions and Constraints}
+The offset estimate assumes similar delays in both directions. Clock rates should remain stable between updates. Each client uses a distinct UDP endpoint within a server session.
+
+\begin{tabular}{@{}lp{0.53\linewidth}l@{}}
+\toprule Parameter & Description & Value / limit\\\midrule
+Sync tolerance & Absolute error from the server target & $\pm15$ ms\\
+Command lead & Interval from scheduling to target & 300--1,000 ms\\
+Payload & Application bytes per UDP datagram & $\leq256$ bytes\\
+Concurrency & Minimum for coordinated success & 4 clients\\\bottomrule
+\end{tabular}
+
+\onlylong{A group's spread and its target accuracy answer different questions. Two cameras that fire 10 ms early and 10 ms late each meet the target bound but have 20 ms of spread. Conversely, if all cameras fire 20 ms late, their spread is zero.
+
+The server accepts a small demonstration group but reports coordinated success only when at least four clients confirm, every expected endpoint replied and all reported server-time errors are within 15 ms. Profile-specific test criteria are evaluated separately using the independent loopback reference described in Section 6.}
+
+\longbreak
+\section{Protocol Architecture}
+The server owns the deadline and tracks expected endpoints. Each client shares one socket between its sender and receiver. A thread-safe queue passes commands to a dispatcher that starts a worker for each deadline.
+\subsection{Sequence Flow}
+\ifbrief
+Client $\rightarrow$ server: request $(s,t_1)$. Server $\rightarrow$ client: response $(s,t_1,t_2,t_3)$. The client records $t_4$. Server $\rightarrow$ clients: action $(q,3,Y)$. Client $\rightarrow$ server: confirmation $(q,3,L,S)$ after execution.
+\subsection{FSM}
+Client: syncing $\to$ ready $\to$ queued $\to$ execute $\to$ confirm $\to$ ready. Expired work returns to ready without confirmation. Sync continues in parallel. Server: idle $\to$ reply $\to$ idle, or issue $\to$ collect $\to$ verify. Each command has a separate record.
+\begin{center}\includegraphics[height=2.45in]{rfc-assets/sequence.png}\hspace{1in}\includegraphics[height=2.45in]{rfc-assets/fsm.png}\end{center}
+\else
+\begin{center}
+\begin{minipage}[t]{.46\linewidth}
+\centering\vspace{0pt}\includegraphics[height=2.9in]{rfc-assets/sequence.png}\\
+\small Timing and action exchanges
+\end{minipage}
+\begin{minipage}[t]{.48\linewidth}
+\vspace{0pt}\textbf{Time authority.} A request carries the client's transmit time. The server echoes it and adds receive and transmit times. The client supplies the fourth timestamp after reception.
+
+\textbf{Command broadcast.} The server snapshots the registered endpoints and sends one unicast per endpoint with the same target. The reverse arrow carries both the local execution time and its server-time estimate. Expired work produces no confirmation.
+\end{minipage}
+\end{center}
+\subsection{FSM}
+\begin{minipage}{.47\linewidth}
+\centering\includegraphics[height=2.9in]{rfc-assets/fsm.png}
+\end{minipage}
+\begin{minipage}{.49\linewidth}
+Sync continues while actions wait. The ready client queues an unseen command. The worker either executes and confirms it, or drops it and returns to readiness. Malformed packets do not change state.
+
+The server keeps a separate record for each command. It can answer timing requests and collect confirmations while the operator requests verification. A missing reply remains unverified.
+\end{minipage}
+\fi
+\clearpage
+\section{Message Formats}
+All packets use UDP port 5677 at the server. Python \texttt{struct} format \texttt{!BHBIQQQ} encodes 32 bytes in network byte order with no padding or trailing payload. All integers are unsigned.
+\begin{center}
+\begin{tabular}{@{}llllp{.46\linewidth}@{}}
+\toprule Field & Bytes & Bits & Code & Meaning\\\midrule
+Version & 0 & 8 & B & 2 at both endpoints\\
+msgType & 1--2 & 16 & H & Protocol operation (1--4)\\
+commandType & 3 & 8 & B & 0 for timing, 3 for the event\\
+seqNum & 4--7 & 32 & I & Request or command identifier\\
+T1 & 8--15 & 64 & Q & Send time, deadline or local action start\\
+T2 & 16--23 & 64 & Q & Server reception or normalized start\\
+T3 & 24--31 & 64 & Q & Server reply time or zero\\\bottomrule
+\end{tabular}
+
+\begin{tabular}{@{}lllllll@{}}
+\toprule Operation & Direction & Type & Sequence & T1 & T2 & T3\\\midrule
+SYNC\_REQUEST & C $\to$ S & 1 & $s$ & $t_1$ & 0 & 0\\
+SYNC\_RESPONSE & S $\to$ C & 2 & $s$ & $t_1$ & $t_2$ & $t_3$\\
+ACTION\_COMMAND & S $\to$ C & 3 & $q$ & $Y$ & 0 & 0\\
+ACTION\_CONFIRM & C $\to$ S & 4 & $q$ & $L$ & $S$ & 0\\\bottomrule
+\end{tabular}
+\end{center}
+Timestamps are integer milliseconds. Each process anchors a monotonic clock to Unix time at startup. Later wall-clock corrections do not move queued deadlines. The client never transmits $t_4$.
+\onlylong{The fixed fields simplify parsing. The event and version fit in a byte. The two-byte operation field preserves the original packing layout. Four bytes separate command IDs over a long session, and eight bytes accommodate epoch milliseconds. Each request increments its own sequence, wrapping from $2^{32}-1$ to 1. Commands use a separate counter.}
+
+\section{Communication Procedures}
+\subsection{Session Start}
+Every 250 ms a client sends $(s,t_1)$. The server registers the endpoint and returns $t_1,t_2,t_3$. The client records $t_4$ and matches both $s$ and $t_1$ against its last 16 outstanding requests. Each matched sample is used once.
+\[
+ RTT=(t_4-t_1)-(t_3-t_2), \qquad
+ o_i=\frac{(t_2-t_1)+(t_3-t_4)}{2}.
+\]
+Positive offset means the server is ahead. Server processing time cancels from RTT. Under equal path delay the two one-way delays cancel from the offset.
+\longbreak
+\subsection{Normal Data Exchange}
+Option 2 accepts a lead of 300--1,000 ms. The server computes $Y=\mathrm{now}+\mathrm{lead}$ once. A synchronized client saves its reception time $R$ and current offset $O$ with the command. The worker waits for $Y-O$. It samples $L$ once at the action and sends $L$ and $S=L+O$ with the original command ID.
+\subsection{Error Recovery}
+Reject invalid lengths, versions, unsupported operations and actions before synchronization. The client checks the server endpoint and suppresses duplicate actions. If the remaining delay is negative, log a deadline miss when $R>Y-O$, otherwise log a queue delay. Equality executes immediately. No confirmation is sent for a drop.
+\subsection{Shutdown}
+Option 0 exits the server. Clients stop with Ctrl+C. There is no shutdown packet. Start a fresh client session when restarting the server because sequence numbers restart.
+\subsection{Example Sequence}
+For $Y=2000$ and $O=10$, local time 1990 is due. A start at 1992 gives $(L,S)=(1992,2002)$, two milliseconds late. Option 1 reports outstanding counts, spread, variance and worst error.
+\ifbrief\clearpage\fi
+\section{Reliability \& Performance Features}
+\subsection{Late Command Dropping}
+No action retries are attempted. A missing confirmation alone cannot distinguish loss of a command from a lost reply. A one-second socket timeout only restarts reception.
+\subsection{Multithreading}
+Synchronization continues during each wait. A worker can oversleep under load. The recorded start exposes this error.
+\subsection{Updating offset}
+A bounded queue retains eight samples, roughly two seconds at four requests per second. $O$ is the nearest integer to their mean, using available samples during warm-up. Averaging reduces jitter at the cost of slower adaptation. It cannot remove fixed path bias.
+\onlylong{A command keeps the same estimate from queue insertion through confirmation. A newer sample may change the next deadline conversion but cannot silently change the reported time of an already scheduled action.}
+\longbreak
+\section{Experimental Evaluation Plan}
+\begingroup\ifbrief\footnotesize\else\small\fi
+Ubuntu 22.04 on WSL2, Python 3.10.12, iproute2 6.12.0 and tcpdump 4.99.1.\par Run \texttt{sudo unshare -n python3 tests/run\_tests.py} from the repository. On Windows, use WSL2 for the same profiles. Each run starts 50 clients on isolated loopback, checks eight samples per client, and issues 50 commands 200 ms apart with 500 ms lead. Five repetitions use seeds 36101--36105 for random impairments.
+\par
+\textbf{Linux setup.} Bring up \texttt{lo} with \texttt{ip link set lo up}. Baseline uses no impairment. For each remaining profile apply the corresponding commands below, then remove the root with \texttt{tc qdisc del dev lo root}. Replace \texttt{\$s} with the run seed.
+{\footnotesize
+\begin{verbatim}
+tc qdisc add dev lo root netem delay 50ms
+tc qdisc add dev lo root netem delay 40ms 20ms seed $s
+tc qdisc add dev lo root netem loss gemodel 4.736842% 90% 100% 0% seed $s
+tc qdisc change dev lo root netem delay 400ms loss gemodel 4.736842% 90% 100% 0% seed $s
+
+tc qdisc add dev lo root handle 1: prio bands 3
+tc qdisc add dev lo parent 1:1 handle 10: netem delay 20ms
+tc filter add dev lo parent 1: protocol ip prio 1 u32 match ip dport 5677 0xffff flowid 1:1
+tc qdisc add dev lo parent 1:2 handle 20: netem delay 60ms
+tc filter add dev lo parent 1: protocol ip prio 2 u32 match ip sport 5677 0xffff flowid 1:2
+\end{verbatim}}
+Linux rejected \texttt{loss 5\% burst 10\%}. We interpret 10\% as persistence in the bad state, with 90\% exit probability and 4.736842\% entry probability for approximately 5\% steady-state loss. After the normal loss run, the change command adds 400 ms delay for five additional 300 ms lead probes.
+\par
+\textbf{Measurements.} On this single host, translate local starts to the same monotonic origin using independently logged startup anchors. For each command calculate latest minus earliest, population variance and signed error from $Y$. The server separately uses confirmations. Retain each RTT and offset, and compute RTT population variance through the last normal target. Missing outcomes have no assigned execution error.
+\par
+\textbf{Results.} Each triple gives the minimum, median and maximum across the five runs. The first two columns of measurements are per-run maxima in ms.
+\begin{center}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule Profile & Error & Spread & RTT variance (ms$^2$) & Outcome\\\midrule
+Baseline & 3/3/4 & 3/3/4 & 0.17/0.18/0.20 & 5/5 pass\\
+Symmetric & 3/3/4 & 3/3/4 & 0.25/0.26/0.28 & 5/5 pass\\
+Jitter & 10/11/12 & 16/17/18 & 252.39/268.07/269.82 & 5/5 pass\\
+Loss & 3/4/5 & 3/3/5 & 0.16/0.17/0.26 & 5/5 pass\\
+Asymmetric & 23/23/23 & 3/3/3 & 0.25/0.26/0.26 & Measured\\
+\bottomrule
+\end{tabular}
+\end{center}
+Baseline met the 5 ms spread bound. Symmetric RTT was about 100 ms. Jitter raised variance, yet every jitter action met both the 25 ms profile bound and 15 ms general target. Under loss, 11,863 of 12,500 normal actions executed and 11,242 confirmations arrived. All 1,197 delivered probes were rejected. All 12,500 asymmetric actions missed the general bound, averaging 21.05 ms late.
+\par
+Variable path delays increased jitter-run execution variance. Scheduling and millisecond rounding contribute to baseline spread. In loss runs, 637 normal action deliveries went unobserved at clients and 621 executed actions lacked a confirmation at the server.
+\endgroup
+\clearpage
+\section{Example Use Case Walkthrough}
+The following excerpt is from the real \texttt{baseline/36101/traffic.pcap} capture. Filter Wireshark with \texttt{udp.port == 57151}. Client 1 uses port 57151. The server uses port 5677. Both addresses are 127.0.0.1.
+\begin{center}
+\begin{tabular}{@{}rllrrr@{}}
+\toprule Frame & Operation & ID & T1 & T2 & T3\\\midrule
+1 & Request & 1 & 1798258846554 & 0 & 0\\
+2 & Response & 1 & 1798258846554 & 1798258846555 & 1798258846555\\
+1394 & Command & 1 & 1798258850545 & 0 & 0\\
+1739 & Confirm & 1 & 1798258850546 & 1798258850546 & 0\\\bottomrule
+\end{tabular}
+\end{center}
+The client recorded $t_4=1798258846555$. RTT was 1 ms and the first raw offset was $+0.5$ ms. Later updates continued before command 1. At receipt, $R=1798258850047$ and $O=0$. The remaining wait was about 498 ms. Execution was 1 ms late.
+\onlylong{The first sequence number belongs to the timing exchange. The command reuses the numeric value in its own sequence space. Frames 1394 and 1739 have the following UDP payloads, grouped by field.}
+{\footnotesize
+\begin{verbatim}
+02 0003 03 00000001 000001a2b0947af1 0000000000000000 0000000000000000
+02 0004 03 00000001 000001a2b0947af2 000001a2b0947af2 0000000000000000
+\end{verbatim}}
+The command carries event 3. The reply retains the event and sequence while changing the type to 4. The two confirmation times coincide here because the frozen offset is zero.
+\onlylong{\begin{center}\includegraphics[height=3.45in]{rfc-assets/timing.png}\end{center}}
+\longbreak
+\section{Limitations \& Future Work}
+\subsection{Limitations}
+Asymmetric delays bias the estimate by about half the directional difference. A 20 ms outbound path and 60 ms return path produce roughly $-20$ ms of bias. Clients can agree with one another and still trigger late. The server uses their estimates and can miss this common error. Loopback does not reproduce independent oscillator drift.
+\par
+Endpoint and sequence checks do not authenticate a sender. The server has no failover or automatic endpoint expiry. A receiver retains command IDs for its session. Loss can leave a command unverified. Operating system scheduling limits precision.
+\subsection{Future Work}
+Test separate physical clocks against an external time reference. Investigate directional calibration, authenticated sessions, bounded duplicate history and re-registration after restarts. Report any change in timing and delivery before deploying these features.
+\subsection{Design justification}
+The four-timestamp calculation follows the timing principle in RFC 5905. CDDAP adds two application choices. First, an action snapshots its offset when buffered, keeping its deadline conversion and subsequent report consistent. Second, the confirmation pairs a raw local start and its server-time estimate in two existing timestamp slots. This lets an observer recover the applied offset without enlarging the header. An NTP timing exchange alone does not schedule or verify a group action.
+\section{References}
+\begin{enumerate}
+\item CSE361, \emph{Computer Networks Major Task}, Fall 2026, pp. 1 and 6--11.
+\item IETF, \href{https://www.rfc-editor.org/rfc/rfc768}{RFC 768, User Datagram Protocol}, and \href{https://www.rfc-editor.org/rfc/rfc5905}{RFC 5905, Network Time Protocol Version 4}, Section 8.
+\item Python 3 standard library, \href{https://docs.python.org/3/library/struct.html}{struct}, \href{https://docs.python.org/3/library/socket.html}{socket}, \href{https://docs.python.org/3/library/time.html}{time}, threading, queue, collections and statistics.
+\item Linux \href{https://man7.org/linux/man-pages/man8/tc-netem.8.html}{tc-netem(8)}, tcpdump, Wireshark and Matplotlib. Full run logs, CSVs, packet traces and graphs accompany this document.
+\end{enumerate}
+\end{document}
