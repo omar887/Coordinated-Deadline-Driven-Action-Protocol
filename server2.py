@@ -56,7 +56,7 @@ while True:
         commandtime =epoch_ms + time.monotonic_ns() // 1000000 +y
         targets[seq] = commandtime
         print(f"command {seq} {commandtime} {len(clients)} {y}\n", end="", flush=True)
-        print(f"sending event 3 seq={seq} execute at {commandtime}", flush=True)
+        print(f"sending event 3 seq={seq} execute at {commandtime}\n", end="", flush=True)
         command = struct.pack(header,2,3,3,seq,commandtime,0,0)
         for c in clients:
             serversocket.sendto(command,c)

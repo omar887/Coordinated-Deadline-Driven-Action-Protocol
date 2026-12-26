@@ -66,11 +66,10 @@ def run_scenario(scenario, netem, folder):
 def read_server_log(folder):
     targets = {}  # command seq -> time the server wants it executed
     for line in open(folder + "/server.log"):
-        if "sending event" in line:
-            # ...sending event 3 seq=5 execute at 1797967807994
-            words = line.split("sending event")[1].split()
-            seq = int(words[1].replace("seq=", ""))
-            targets[seq] = int(words[-1])
+        # command <seq> <execute_at> <clients> <lead>
+        if line.startswith("command "):
+            words = line.split()
+            targets[int(words[1])] = int(words[2])
     return targets
 
 
@@ -89,22 +88,21 @@ def read_client_logs(folder, targets):
         for line in open(folder + "/client" + str(i) + ".log"):
             words = line.split()
 
-            # executing event 3 seq=5 at local time 1797967807994
-            if line.startswith("executing event"):
-                seq = int(words[3].replace("seq=", ""))
-                executions[seq].append(int(words[-1]))
+            # executed <seq> <received> <offset> <local_time> <executed_at>
+            if line.startswith("executed "):
+                executions[int(words[1])].append(int(words[4]))
 
-            # sync seq=1 t1=.. t2=.. t3=.. t4=.. rtt=.. offset=..
-            elif line.startswith("sync"):
-                t4 = words[5].replace("t4=", "")
-                rtt = int(words[6].replace("rtt=", ""))
-                offset = int(words[7].replace("offset=", ""))
+            # sync <seq> <t1> <t2> <t3> <t4> <rtt> <raw_offset> <average_offset>
+            elif line.startswith("sync "):
+                t4 = words[5]
+                rtt = int(words[6])
+                offset = int(words[8])
                 rtts.append(rtt)
                 offsets.append(offset)
                 sync_csv.write("client" + str(i) + "," + t4 + "," + str(rtt) + "," + str(offset) + "\n")
 
-            # event dropped, received after planned time. seq=10 late_by_ms=100
-            elif line.startswith("event dropped"):
+            # dropped <seq> <received> <offset> <reason> <late_by_ms>
+            elif line.startswith("dropped "):
                 misses += 1
 
     sync_csv.close()
