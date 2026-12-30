@@ -6,6 +6,8 @@ with the server, schedules the command against the server's clock, executes
 it at the deadline, and sends back a confirmation with the actual execution
 time.
 
+video explanation: https://youtu.be/vpK0pKHZsWQ
+
 ## Phase 2 acceptance tests
 
 The current phase 2 test plan targets `server2.py` and `main_client.py` with
